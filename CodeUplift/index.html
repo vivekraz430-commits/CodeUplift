@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeUplift — Complete Interactive Coding Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html { scroll-behavior: smooth; }
+    .tab-section { display: none; animation: fadeInUp 0.25s ease-out; }
+    .tab-section.active { display: block; }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #475569; }
+    #toast { transition: transform 0.25s ease, opacity 0.25s ease; }
+
+    /* VS Code Style Editor Gutter */
+    .line-gutter {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.875rem;
+      line-height: 1.625;
+      padding: 1rem 0.5rem;
+      text-align: right;
+      user-select: none;
+      min-width: 2.75rem;
+    }
+    .line-num {
+      display: block;
+      padding: 0 0.35rem;
+      border-radius: 4px;
+      color: #64748b;
+    }
+    .line-num.err-line {
+      background-color: rgba(239, 68, 68, 0.28);
+      color: #fca5a5;
+      font-weight: 700;
+      box-shadow: inset 3px 0 0 #ef4444;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans transition-colors duration-200">
+
+  <!-- ==================== LOGIN MODAL ==================== -->
+  <div id="login-modal" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-full bg-brand-600 text-white flex items-center justify-center mx-auto mb-4 shadow-sm">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16 18l6-6-6-6M8 6l-6 6 6 6" />
+        </svg>
+      </div>
+      <h2 class="text-2xl font-extrabold tracking-tight">Welcome to Code<span class="text-brand-600">Uplift</span></h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5 mb-5">Enter your username to continue. Returning learners resume right where they left off.</p>
+
+      <input id="login-username-input" type="text" placeholder="Enter your username" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 mb-3" />
+      <p id="login-error" class="hidden text-xs text-rose-500 font-semibold mb-3">Please enter a valid username.</p>
+      <button onclick="loginUser()" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition">Continue Learning →</button>
+
+      <div id="recent-users-wrap" class="hidden mt-5 pt-4 border-t border-slate-200 dark:border-slate-800 text-left">
+        <span class="block text-[11px] font-bold uppercase text-slate-400 mb-2">Recent Profiles</span>
+        <div id="recent-users-list" class="flex flex-wrap gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== NAVBAR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button onclick="switchTab('lessons')" class="flex items-center gap-2.5 focus:outline-none">
+        <div class="w-9 h-9 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 18l6-6-6-6M8 6l-6 6 6 6" />
+          </svg>
+        </div>
+        <span class="font-extrabold text-lg tracking-tight">Code<span class="text-brand-600">Uplift</span></span>
+      </button>
+
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-full border border-slate-200/80 dark:border-slate-700">
+        <button data-nav="lessons" onclick="switchTab('lessons')" class="nav-btn px-3.5 py-1.5 rounded-full text-sm font-medium transition-all">Lessons</button>
+        <button data-nav="tests" onclick="switchTab('tests')" class="nav-btn px-3.5 py-1.5 rounded-full text-sm font-medium transition-all">Tests</button>
+        <button data-nav="quiz" onclick="switchTab('quiz')" class="nav-btn px-3.5 py-1.5 rounded-full text-sm font-medium transition-all">Quiz</button>
+        <button data-nav="game" onclick="switchTab('game')" class="nav-btn px-3.5 py-1.5 rounded-full text-sm font-medium transition-all">Game</button>
+        <button data-nav="notes" onclick="switchTab('notes')" class="nav-btn px-3.5 py-1.5 rounded-full text-sm font-medium transition-all">Notes</button>
+        <button data-nav="progress" onclick="switchTab('progress')" class="nav-btn px-3.5 py-1.5 rounded-full text-sm font-medium transition-all">Progress</button>
+        <button data-nav="settings" onclick="switchTab('settings')" class="nav-btn px-3.5 py-1.5 rounded-full text-sm font-medium transition-all">Settings</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button onclick="toggleTheme()" id="theme-btn" class="p-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition" title="Toggle Dark/Light Theme">🌙</button>
+        <button onclick="switchTab('settings')" class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-brand-50 dark:bg-slate-800 border border-brand-100 dark:border-slate-700 text-brand-700 dark:text-brand-400 text-xs sm:text-sm font-semibold">
+          <span id="nav-avatar" class="w-6 h-6 rounded-full bg-brand-600 text-white flex items-center justify-center text-xs font-bold">U</span>
+          <span id="nav-username">User</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="md:hidden border-t border-slate-200 dark:border-slate-800 px-3 py-2 flex gap-1.5 overflow-x-auto">
+      <button data-nav="lessons" onclick="switchTab('lessons')" class="nav-btn px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap">Lessons</button>
+      <button data-nav="tests" onclick="switchTab('tests')" class="nav-btn px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap">Tests</button>
+      <button data-nav="quiz" onclick="switchTab('quiz')" class="nav-btn px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap">Quiz</button>
+      <button data-nav="game" onclick="switchTab('game')" class="nav-btn px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap">Game</button>
+      <button data-nav="notes" onclick="switchTab('notes')" class="nav-btn px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap">Notes</button>
+      <button data-nav="progress" onclick="switchTab('progress')" class="nav-btn px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap">Progress</button>
+      <button data-nav="settings" onclick="switchTab('settings')" class="nav-btn px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap">Settings</button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- PROFILE BANNER -->
+    <div class="rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white p-5 sm:p-6 shadow-md flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 mb-6">
+      <div class="flex items-center gap-4">
+        <div id="banner-avatar" class="w-14 h-14 rounded-full bg-white text-blue-700 flex items-center justify-center text-2xl font-extrabold shadow-sm shrink-0">U</div>
+        <div>
+          <h1 id="banner-username" class="text-xl sm:text-2xl font-bold leading-tight">Guest User</h1>
+          <p id="banner-level" class="text-xs sm:text-sm text-blue-100 mt-0.5">CodeUplift Explorer • Level 1</p>
+          <div class="w-48 h-2 bg-white/30 rounded-full mt-2 overflow-hidden">
+            <div id="xp-bar" class="h-full bg-amber-300 rounded-full transition-all duration-300" style="width: 8%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3 w-full lg:w-auto">
+        <div class="bg-white/15 backdrop-blur-sm rounded-xl px-4 py-2.5">
+          <span class="block text-[11px] text-blue-100">Lessons</span>
+          <strong id="stat-lessons" class="text-lg font-bold">0/0</strong>
+        </div>
+        <div class="bg-white/15 backdrop-blur-sm rounded-xl px-4 py-2.5">
+          <span class="block text-[11px] text-blue-100">Time Spent</span>
+          <strong id="stat-time" class="text-lg font-bold font-mono">00:00</strong>
+        </div>
+        <div class="bg-white/15 backdrop-blur-sm rounded-xl px-4 py-2.5">
+          <span class="block text-[11px] text-blue-100">Total XP</span>
+          <strong id="stat-xp" class="text-lg font-bold text-amber-200">0</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 CORE TOPIC TABS -->
+    <div class="flex flex-wrap items-center gap-2 mb-6">
+      <button data-topic="python" onclick="selectTopic('python')" class="topic-btn px-4 py-2 rounded-xl text-sm font-bold border transition-all shadow-sm">🐍 Python</button>
+      <button data-topic="sql" onclick="selectTopic('sql')" class="topic-btn px-4 py-2 rounded-xl text-sm font-bold border transition-all shadow-sm">🗄️ SQL</button>
+      <button data-topic="dsa" onclick="selectTopic('dsa')" class="topic-btn px-4 py-2 rounded-xl text-sm font-bold border transition-all shadow-sm">🧩 DSA</button>
+      <button data-topic="oop" onclick="selectTopic('oop')" class="topic-btn px-4 py-2 rounded-xl text-sm font-bold border transition-all shadow-sm">🧱 OOP</button>
+    </div>
+
+    <!-- 1. LESSONS + VS CODE STYLE EDITOR -->
+    <section id="section-lessons" class="tab-section active">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span id="lesson-badge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-brand-50 dark:bg-brand-600/20 text-brand-700 dark:text-blue-400">Python</span>
+            <span id="lesson-step-label" class="text-xs font-semibold text-slate-400">Lesson 1</span>
+          </div>
+          <h2 id="lesson-title" class="text-2xl font-bold mb-4">Loading...</h2>
+          <div id="lesson-body" class="text-sm text-slate-700 dark:text-slate-300 space-y-3 leading-relaxed"></div>
+
+          <div class="flex flex-wrap items-center gap-3 mt-6">
+            <button id="prev-lesson-btn" onclick="prevLesson()" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">← Previous</button>
+            <button id="complete-lesson-btn" onclick="completeCurrentLesson()" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition shadow-sm">Mark as Complete (+25 XP)</button>
+            <button id="next-lesson-btn" onclick="nextLesson()" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">Next →</button>
+          </div>
+
+          <hr class="my-6 border-slate-200 dark:border-slate-800" />
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Complete Course Syllabus</h3>
+          <ul id="lesson-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></ul>
+        </div>
+
+        <!-- VS Code Style Editor with Line Gutter & Red Error Highlight -->
+        <div class="lg:col-span-5 lg:sticky lg:top-20 rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-sm flex flex-col">
+          <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+              <span id="editor-file" class="ml-2 font-mono text-xs text-slate-400">main.py</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="resetEditor()" class="px-3 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-slate-700">Reset</button>
+              <button onclick="runEditorCode()" class="px-3.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">▶ Run Code</button>
+            </div>
+          </div>
+
+          <div class="flex bg-slate-950 h-80 overflow-hidden">
+            <div id="line-numbers" class="line-gutter bg-slate-900/70 border-r border-slate-800 overflow-hidden"></div>
+            <textarea id="code-editor" spellcheck="false" wrap="off" class="flex-1 h-full p-4 bg-slate-950 text-slate-100 font-mono text-sm leading-relaxed focus:outline-none resize-none overflow-auto"></textarea>
+          </div>
+
+          <div id="syntax-error-bar" class="hidden px-4 py-2.5 bg-rose-500/20 border-t border-rose-500/50 text-rose-200 text-xs font-mono">
+            <strong>⚠️ Line Error:</strong> <span id="syntax-error-msg"></span>
+          </div>
+
+          <div class="bg-slate-900/90 border-t border-slate-800 p-4">
+            <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mb-1.5">Output Console</div>
+            <pre id="console-out" class="font-mono text-xs sm:text-sm text-emerald-400 whitespace-pre-wrap min-h-[80px]">Ready. Click "Run Code" to test your code.</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. TESTS SECTION (100+ ENGLISH RANDOMIZED QUESTIONS, NO REPEAT) -->
+    <section id="section-tests" class="tab-section">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 class="text-2xl font-bold">Practice Tests &amp; Coding Challenges</h2>
+            <p class="text-sm text-slate-500">Pick a level for <strong id="test-topic-label" class="text-brand-600">Python</strong>. Questions shuffle without repeating until the deck finishes.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div><h3 class="font-bold">Easy Warm-up</h3><p class="text-xs text-slate-500 mt-1">Basic syntax &amp; one-liners.</p></div>
+            <button onclick="startTest('easy')" class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Start</button>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div><h3 class="font-bold">Medium Logic</h3><p class="text-xs text-slate-500 mt-1">Functions, loops &amp; clauses.</p></div>
+            <button onclick="startTest('medium')" class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Start</button>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div><h3 class="font-bold">Hard Challenge</h3><p class="text-xs text-slate-500 mt-1">Real-world queries &amp; algos.</p></div>
+            <button onclick="startTest('hard')" class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Start</button>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div><h3 class="font-bold">Bug Fix Mode</h3><p class="text-xs text-slate-500 mt-1">Find &amp; fix broken syntax.</p></div>
+            <button onclick="startTest('bugfix')" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold">Start</button>
+          </div>
+        </div>
+
+        <div id="test-box" class="hidden mt-6 pt-6 border-t border-slate-200 dark:border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <h3 id="test-title" class="font-bold text-lg">Challenge</h3>
+              <span id="test-counter" class="text-xs text-slate-400 font-semibold"></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="test-hint" class="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300"></span>
+              <button onclick="startTest(currentTestLevel)" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs font-semibold hover:bg-slate-300 dark:hover:bg-slate-600">↻ Next Question</button>
+            </div>
+          </div>
+          <p id="test-desc" class="text-sm text-slate-600 dark:text-slate-300 mb-3"></p>
+          <pre id="test-target" class="p-4 rounded-xl bg-slate-950 text-amber-300 font-mono text-sm overflow-x-auto mb-3"></pre>
+
+          <!-- Test Input with VS Code Line Numbers -->
+          <div class="flex rounded-xl overflow-hidden border-2 border-slate-300 dark:border-slate-700 bg-slate-950" id="test-editor-wrap">
+            <div id="test-line-numbers" class="line-gutter bg-slate-900 border-r border-slate-800"></div>
+            <textarea id="test-input" spellcheck="false" wrap="off" class="flex-1 h-32 p-4 bg-slate-950 text-slate-100 font-mono text-sm leading-relaxed focus:outline-none resize-none overflow-auto" placeholder="Type the exact code or fix the bug here..."></textarea>
+          </div>
+          <p id="test-error-detail" class="hidden mt-2 text-xs font-mono text-rose-500 font-semibold"></p>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 mt-3">
+            <span id="test-feedback" class="text-sm font-semibold text-slate-500">Start typing...</span>
+            <button onclick="checkTest()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Check Code</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. QUIZ SECTION -->
+    <section id="section-quiz" class="tab-section">
+      <div class="max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <span id="quiz-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-brand-50 dark:bg-brand-600/20 text-brand-700 dark:text-blue-400">Python</span>
+          <span id="quiz-counter" class="text-xs font-semibold text-slate-500">Q 1/6</span>
+        </div>
+        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-5">
+          <div id="quiz-progress" class="h-full bg-brand-600 transition-all duration-300" style="width:15%"></div>
+        </div>
+        <h2 id="quiz-question" class="text-lg sm:text-xl font-bold mb-5 leading-snug">Loading question...</h2>
+        <div id="quiz-options" class="space-y-3"></div>
+        <div id="quiz-feedback" class="hidden mt-4 p-4 rounded-xl text-sm font-medium border"></div>
+        <div class="mt-5 flex items-center justify-between">
+          <button onclick="quizIdx=Math.max(0,quizIdx-1);renderQuiz();" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">← Prev</button>
+          <button onclick="nextQuiz()" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Next Question →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. GAME SECTION -->
+    <section id="section-game" class="tab-section">
+      <div class="max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm text-center">
+        <h2 class="text-2xl font-bold">Syntax Sprint ⚡</h2>
+        <p class="text-sm text-slate-500 mt-1 mb-5">Solve as many syntax challenges as possible in 45 seconds!</p>
+
+        <div class="grid grid-cols-3 gap-3 mb-6">
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <span class="block text-xs text-slate-500">Score</span>
+            <strong id="game-score" class="text-xl">0</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <span class="block text-xs text-slate-500">Time</span>
+            <strong id="game-timer" class="text-xl text-brand-600">45s</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <span class="block text-xs text-slate-500">High Score</span>
+            <strong id="game-best" class="text-xl text-emerald-600">0</strong>
+          </div>
+        </div>
+
+        <div id="game-idle">
+          <button onclick="startGame()" class="px-8 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold shadow-sm">Start Sprint</button>
+        </div>
+
+        <div id="game-active" class="hidden text-left">
+          <p id="game-prompt" class="text-sm font-semibold mb-2"></p>
+          <pre class="p-4 rounded-xl bg-slate-950 text-sky-300 font-mono text-sm mb-4 overflow-x-auto"><code id="game-snippet"></code></pre>
+          <div id="game-opts" class="grid grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. NOTES SECTION (WITH PDF VIEW & DOWNLOAD) -->
+    <section id="section-notes" class="tab-section">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 id="notes-title" class="text-2xl font-bold">Python Complete Notes &amp; Cheat Sheet</h2>
+        <div class="flex items-center gap-2">
+          <a id="pdf-view-btn" href="pdfs/python-notes.pdf" target="_blank" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            📄 View PDF
+          </a>
+          <a id="pdf-dl-btn" href="pdfs/python-notes.pdf" download class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold transition">
+            ⬇ Download PDF
+          </a>
+        </div>
+      </div>
+      <div id="notes-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- 6. PROGRESS SECTION -->
+    <section id="section-progress" class="tab-section">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+        <h2 class="text-2xl font-bold mb-4">Your Learning Progress</h2>
+        <div id="progress-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- 7. SETTINGS SECTION -->
+    <section id="section-settings" class="tab-section">
+      <div class="max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
+        <h2 class="text-2xl font-bold">Profile &amp; Settings</h2>
+        <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <div>
+            <span class="block text-[11px] uppercase font-bold text-slate-400">Logged in as</span>
+            <strong id="setting-current-user" class="text-base">User</strong>
+          </div>
+          <button onclick="logoutUser()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold hover:opacity-90">Switch Account</button>
+        </div>
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <span class="text-sm font-semibold">Dark / Light Mode</span>
+          <button onclick="toggleTheme()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">Switch Theme</button>
+        </div>
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <span class="text-sm font-semibold text-rose-600">Reset Current User Progress</span>
+          <button onclick="resetAllData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Clear Data</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg opacity-0 translate-y-3 pointer-events-none">Saved!</div>
+
+  <script>
+    const DATA = {
+      python: {
+        name: "Python", file: "main.py",
+        lessons: [
+          { id: "py1", title: "1. Introduction, Variables & Data Types", body: `<p>Python is dynamically typed — you do not need to declare variable types explicitly.</p><ul class="list-disc pl-5 space-y-1"><li><strong>int:</strong> Whole numbers</li><li><strong>float:</strong> Decimals</li><li><strong>str:</strong> Text strings</li><li><strong>bool:</strong> True/False</li></ul>`, code: `name = "Learner"\nage = 21\nscore = 94.5\nprint(name, age, score)\nprint(type(score))`, out: `Learner 21 94.5\n<class 'float'>` },
+          { id: "py2", title: "2. Operators & Expressions", body: `<p>Arithmetic (<code>+ - * / // % **</code>), Comparison (<code>== != &gt; &lt;</code>), and Logical (<code>and or not</code>).</p>`, code: `a, b = 10, 3\nprint("Floor:", a // b)\nprint("Rem:", a % b)\nprint("Pow:", a ** b)`, out: `Floor: 3\nRem: 1\nPow: 1000` },
+          { id: "py3", title: "3. Strings & Slicing", body: `<p>Slicing syntax: <code>s[start:end:step]</code>. Step <code>-1</code> reverses a string.</p>`, code: `text = "CodeUplift"\nprint(text[0:4])\nprint(text[::-1])`, out: `Code\ntfilpUedoC` },
+          { id: "py4", title: "4. Conditionals (if / elif / else)", body: `<p>Always end condition lines with a colon <code>:</code> and use 4-space indentation.</p>`, code: `marks = 82\nif marks >= 90:\n    print("A+")\nelif marks >= 75:\n    print("A")\nelse:\n    print("Keep Practicing")`, out: `A` },
+          { id: "py5", title: "5. Loops (for, while, break, continue)", body: `<p><code>break</code> stops the loop; <code>continue</code> skips the current iteration.</p>`, code: `for i in range(1, 5):\n    if i == 3:\n        continue\n    print("Step:", i)`, out: `Step: 1\nStep: 2\nStep: 4` },
+          { id: "py6", title: "6. Lists, Tuples, Sets & Dicts", body: `<p>List is mutable, Tuple is immutable, Set stores unique items, Dict stores key-value pairs.</p>`, code: `user = {"name": "Coder", "skills": ["Python", "SQL"]}\nprint(user["name"], user["skills"])`, out: `Coder ['Python', 'SQL']` },
+          { id: "py7", title: "7. Functions, *args & **kwargs", body: `<p><code>*args</code> collects multiple positional arguments into a tuple.</p>`, code: `def add_all(*nums):\n    return sum(nums)\nprint(add_all(10, 20, 30))`, out: `60` },
+          { id: "py8", title: "8. List Comprehension & Lambda", body: `<p>Concise one-line syntax for building lists and anonymous functions.</p>`, code: `evens = [x for x in range(1, 10) if x % 2 == 0]\nprint(evens)`, out: `[2, 4, 6, 8]` },
+          { id: "py9", title: "9. Exception Handling (try / except)", body: `<p>Safely catch runtime errors using <code>try-except-finally</code>.</p>`, code: `try:\n    x = 10 / 0\nexcept ZeroDivisionError:\n    print("Cannot divide by zero!")`, out: `Cannot divide by zero!` },
+          { id: "py10", title: "10. File Handling (with open)", body: `<p>The <code>with</code> context manager closes files automatically after use.</p>`, code: `print("File written safely with context manager.")`, out: `File written safely with context manager.` }
+        ],
+        quizzes: [
+          { q: "Which operator performs floor division in Python?", opts: ["/", "//", "%", "**"], ans: 1, exp: "// returns the integer quotient." },
+          { q: "Which Python collection is IMMUTABLE?", opts: ["List", "Dict", "Tuple", "Set"], ans: 2, exp: "Tuples cannot be modified after creation." },
+          { q: "What does 'Python'[::-1] return?", opts: ["Python", "nohtyP", "P", "Error"], ans: 1, exp: "Step -1 reverses the string." },
+          { q: "How do you accept variable positional arguments in a function?", opts: ["*args", "**kwargs", "&args", "$args"], ans: 0, exp: "*args collects extra positional arguments into a tuple." },
+          { q: "What is the key property of a Python Set {}?", opts: ["Allows duplicates", "Unique elements only", "Always sorted", "Index-based"], ans: 1, exp: "Sets automatically remove duplicate values." },
+          { q: "Which block in try-except ALWAYS executes?", opts: ["try", "except", "else", "finally"], ans: 3, exp: "finally runs regardless of whether an error occurred." }
+        ],
+        tests: {
+          easy: [
+            { title: "F-String Greeting", desc: "Type a print statement using an f-string for variable name:", target: `print(f"Hello {name}")`, hint: "Place f before the quotes" },
+            { title: "Swap Two Variables", desc: "Swap variables a and b in one line using Python tuple unpacking:", target: `a, b = b, a`, hint: "Separate with commas" },
+            { title: "Reverse a String", desc: "Assign the reversed version of string s to rev:", target: `rev = s[::-1]`, hint: "Use slice [::-1]" },
+            { title: "Check List Length", desc: "Store the length of list items in variable count:", target: `count = len(items)`, hint: "Use built-in len()" },
+            { title: "String to Uppercase", desc: "Convert string text to uppercase and print it:", target: `print(text.upper())`, hint: "Use .upper() method" },
+            { title: "Append to List", desc: "Add the value 42 to the end of list nums:", target: `nums.append(42)`, hint: "Use .append()" }
+          ],
+          medium: [
+            { title: "Squares List Comprehension", desc: "Build a list of squares from 1 to 5:", target: `squares = [x**2 for x in range(1, 6)]`, hint: "Use x**2 inside []" },
+            { title: "Lambda Square Function", desc: "Create a lambda function sq that returns n * n:", target: `sq = lambda n: n * n`, hint: "Use lambda keyword" },
+            { title: "Filter Even Numbers", desc: "Filter even numbers from nums into evens:", target: `evens = [x for x in nums if x % 2 == 0]`, hint: "Check x % 2 == 0" },
+            { title: "Safe Dict Lookup", desc: "Get key 'age' from dict user with default 0:", target: `age = user.get("age", 0)`, hint: "Use .get(key, default)" },
+            { title: "Join Words into String", desc: "Join list words with a single space:", target: `sentence = " ".join(words)`, hint: "Use ' '.join()" },
+            { title: "Sort List Descending", desc: "Sort nums in descending order and store in result:", target: `result = sorted(nums, reverse=True)`, hint: "Use reverse=True" }
+          ],
+          hard: [
+            { title: "Try-Except Zero Division", desc: "Catch ZeroDivisionError and print Error:", target: `try:\n    x = 1 / 0\nexcept ZeroDivisionError:\n    print("Error")`, hint: "Include colons on try and except" },
+            { title: "Dictionary Comprehension", desc: "Map each number in range(5) to its square:", target: `d = {x: x*x for x in range(5)}`, hint: "Use {k: v for ...}" },
+            { title: "Variadic Sum Function", desc: "Write sum_all accepting *args and returning sum:", target: `def sum_all(*args):\n    return sum(args)`, hint: "Use *args parameter" },
+            { title: "Enumerate Loop", desc: "Loop with index i and value v over items:", target: `for i, v in enumerate(items):\n    print(i, v)`, hint: "Use enumerate()" },
+            { title: "Context Manager Write", desc: "Open data.txt in write mode using with:", target: `with open("data.txt", "w") as f:\n    f.write("Hello")`, hint: "Use with open(..., 'w') as f:" },
+            { title: "Map Function with Lambda", desc: "Double every item in nums using map and lambda:", target: `doubled = list(map(lambda x: x * 2, nums))`, hint: "Wrap map() in list()" }
+          ],
+          bugfix: [
+            { title: "Missing Function Colon", desc: "Fix the syntax error in this function definition:", target: `def greet(user):\n    print(user)`, buggy: `def greet(user)\n    print(user)`, hint: "Add ':' at end of line 1" },
+            { title: "Assignment in If Condition", desc: "Fix the operator error inside the if statement:", target: `if x == 10:\n    print("Ten")`, buggy: `if x = 10:\n    print("Ten")`, hint: "Use == for equality check" },
+            { title: "Unclosed Parenthesis", desc: "Fix the unmatched parenthesis in print():", target: `print("CodeUplift")`, buggy: `print("CodeUplift"`, hint: "Add closing ')'" },
+            { title: "Missing For Loop Colon", desc: "Fix the syntax error in the for loop header:", target: `for i in range(5):\n    print(i)`, buggy: `for i in range(5)\n    print(i)`, hint: "Add ':' after range(5)" },
+            { title: "Incorrect Boolean Case", desc: "Fix the capitalization of the boolean literal:", target: `is_valid = True`, buggy: `is_valid = true`, hint: "Python booleans are capitalized" },
+            { title: "Missing Return Colon", desc: "Fix the missing colon in the elif statement:", target: `elif score >= 50:\n    print("Pass")`, buggy: `elif score >= 50\n    print("Pass")`, hint: "Add ':' after 50" }
+          ]
+        },
+        notes: [
+          { title: "Data Types", code: `int, float, str, bool, list, tuple, set, dict` },
+          { title: "String Slicing", code: `s[0:4]   # first 4 chars\ns[::-1]  # reverse string` },
+          { title: "Comprehensions", code: `[x*x for x in range(10) if x%2==0]` },
+          { title: "Exception Handling", code: `try:\n  ...\nexcept Exception as e:\n  print(e)` }
+        ],
+        game: [
+          { prompt: "Define a Python function:", snippet: "___ greet():\n    return 'Hi'", opts: ["func", "def", "fn", "void"], ans: 1 },
+          { prompt: "Reverse a string s:", snippet: "rev = s[___]", opts: ["::1", "::-1", "-1:0", "rev()"], ans: 1 },
+          { prompt: "Create anonymous function:", snippet: "sq = ___ x: x*x", opts: ["func", "def", "lambda", "arrow"], ans: 2 }
+        ]
+      },
+
+      sql: {
+        name: "SQL", file: "query.sql",
+        lessons: [
+          { id: "sq1", title: "1. SQL Basics (DDL, DML, DQL)", body: `<p>CREATE/ALTER/DROP (DDL), INSERT/UPDATE/DELETE (DML), SELECT (DQL).</p>`, code: `SELECT id, name FROM students;`, out: `1 | Aman\n2 | Riya` },
+          { id: "sq2", title: "2. CREATE TABLE & Constraints", body: `<p>PRIMARY KEY, NOT NULL, UNIQUE, CHECK, FOREIGN KEY.</p>`, code: `CREATE TABLE users (id INT PRIMARY KEY, name VARCHAR(50));`, out: `Table created.` },
+          { id: "sq3", title: "3. SELECT, DISTINCT & WHERE", body: `<p><code>DISTINCT</code> removes duplicates; <code>WHERE</code> filters rows.</p>`, code: `SELECT DISTINCT city FROM users WHERE age > 18;`, out: `Delhi\nPune` },
+          { id: "sq4", title: "4. LIKE Wildcards", body: `<p><code>%</code> matches multiple characters; <code>_</code> matches a single character.</p>`, code: `SELECT name FROM users WHERE name LIKE 'A%';`, out: `Aman\nAnkit` },
+          { id: "sq5", title: "5. ORDER BY & LIMIT", body: `<p>Sort query results and return the top N rows.</p>`, code: `SELECT name, score FROM students ORDER BY score DESC LIMIT 2;`, out: `Riya | 95\nAman | 90` },
+          { id: "sq6", title: "6. Aggregate Functions", body: `<p>COUNT(), SUM(), AVG(), MIN(), MAX().</p>`, code: `SELECT COUNT(*), AVG(score) FROM students;`, out: `3 | 91.0` },
+          { id: "sq7", title: "7. GROUP BY & HAVING", body: `<p>HAVING filters grouped aggregate results.</p>`, code: `SELECT city, COUNT(*) FROM users GROUP BY city HAVING COUNT(*) > 1;`, out: `Delhi | 3` },
+          { id: "sq8", title: "8. JOINs (INNER, LEFT, RIGHT)", body: `<p>Combine rows from multiple tables on a matching key.</p>`, code: `SELECT u.name, o.total FROM users u INNER JOIN orders o ON u.id = o.user_id;`, out: `Aman | 500` },
+          { id: "sq9", title: "9. Subqueries", body: `<p>Nest one query inside another query.</p>`, code: `SELECT name FROM students WHERE score > (SELECT AVG(score) FROM students);`, out: `Riya` },
+          { id: "sq10", title: "10. UPDATE, DELETE & Transactions", body: `<p>Use BEGIN, COMMIT, and ROLLBACK for safe updates.</p>`, code: `UPDATE students SET score = 95 WHERE id = 1;`, out: `1 row updated.` }
+        ],
+        quizzes: [
+          { q: "What is the main difference between WHERE and HAVING?", opts: ["They are identical", "WHERE filters before grouping; HAVING after", "HAVING only works with DELETE", "None"], ans: 1, exp: "HAVING filters aggregate functions created by GROUP BY." },
+          { q: "Which JOIN returns all rows from the left table?", opts: ["INNER JOIN", "LEFT JOIN", "CROSS JOIN", "SELF JOIN"], ans: 1, exp: "LEFT JOIN keeps all left rows and fills NULL for unmatched right rows." },
+          { q: "Which keyword removes duplicate rows from SELECT?", opts: ["UNIQUE", "DISTINCT", "ONLY", "ONE"], ans: 1, exp: "SELECT DISTINCT returns unique records." },
+          { q: "Which command permanently saves a transaction?", opts: ["SAVE", "ROLLBACK", "COMMIT", "END"], ans: 2, exp: "COMMIT writes all pending changes permanently." }
+        ],
+        tests: {
+          easy: [
+            { title: "Select Active Users", desc: "Fetch all columns where active equals 1:", target: `SELECT * FROM users WHERE active = 1;`, hint: "End with ';'" },
+            { title: "Distinct Cities", desc: "Select unique city names from users:", target: `SELECT DISTINCT city FROM users;`, hint: "Use DISTINCT keyword" },
+            { title: "Sort Descending", desc: "Select all scores sorted highest to lowest:", target: `SELECT * FROM scores ORDER BY pts DESC;`, hint: "Use ORDER BY pts DESC" },
+            { title: "Count All Rows", desc: "Count total rows in the students table:", target: `SELECT COUNT(*) FROM students;`, hint: "Use COUNT(*)" },
+            { title: "Limit Top 5", desc: "Select top 5 rows from products:", target: `SELECT * FROM products LIMIT 5;`, hint: "Use LIMIT 5" },
+            { title: "Delete Specific Row", desc: "Delete user where id equals 10:", target: `DELETE FROM users WHERE id = 10;`, hint: "Include WHERE id = 10" }
+          ],
+          medium: [
+            { title: "Group By & Having", desc: "Find cities with more than 5 users:", target: `SELECT city, COUNT(*) FROM users GROUP BY city HAVING COUNT(*) > 5;`, hint: "Use HAVING after GROUP BY" },
+            { title: "LIKE Pattern Match", desc: "Select names starting with 'V':", target: `SELECT name FROM users WHERE name LIKE 'V%';`, hint: "Use 'V%'" },
+            { title: "Update Record", desc: "Set active = 0 where id = 2 in users:", target: `UPDATE users SET active = 0 WHERE id = 2;`, hint: "Always include WHERE" },
+            { title: "Between Range", desc: "Select products priced between 100 and 500:", target: `SELECT * FROM products WHERE price BETWEEN 100 AND 500;`, hint: "Use BETWEEN ... AND ..." },
+            { title: "IN Operator", desc: "Select users whose city is Delhi or Pune:", target: `SELECT * FROM users WHERE city IN ('Delhi', 'Pune');`, hint: "Use IN ('Delhi', 'Pune')" },
+            { title: "Insert Row", desc: "Insert 'Aman' into students (name):", target: `INSERT INTO students (name) VALUES ('Aman');`, hint: "Use VALUES ('Aman')" }
+          ],
+          hard: [
+            { title: "INNER JOIN Tables", desc: "Join users (u) and orders (o) on user_id:", target: `SELECT u.name, o.total FROM users u INNER JOIN orders o ON u.id = o.user_id;`, hint: "Use ON u.id = o.user_id" },
+            { title: "Subquery Above Average", desc: "Select students scoring above the average score:", target: `SELECT name FROM students WHERE score > (SELECT AVG(score) FROM students);`, hint: "Nest SELECT AVG(score)" },
+            { title: "LEFT JOIN Unmatched", desc: "Select all users and their orders (if any):", target: `SELECT u.name, o.id FROM users u LEFT JOIN orders o ON u.id = o.user_id;`, hint: "Use LEFT JOIN" },
+            { title: "Create Table with PK", desc: "Create table items with id INT PRIMARY KEY:", target: `CREATE TABLE items (id INT PRIMARY KEY);`, hint: "End with ');'" },
+            { title: "Group Average Score", desc: "Find average score per dept:", target: `SELECT dept, AVG(score) FROM students GROUP BY dept;`, hint: "Use AVG(score)" },
+            { title: "Alias Sum Query", desc: "Sum amount column as total from payments:", target: `SELECT SUM(amount) AS total FROM payments;`, hint: "Use AS total" }
+          ],
+          bugfix: [
+            { title: "Missing FROM & Semicolon", desc: "Fix this broken SELECT query:", target: `SELECT name FROM students;`, buggy: `SELECT name students`, hint: "Add FROM and ';'" },
+            { title: "Wrong Clause Order", desc: "Fix GROUP BY appearing before FROM:", target: `SELECT city, COUNT(*) FROM users GROUP BY city;`, buggy: `SELECT city, COUNT(*) GROUP BY city FROM users;`, hint: "FROM comes before GROUP BY" },
+            { title: "Missing Semicolon", desc: "Add the missing statement terminator:", target: `SELECT * FROM orders;`, buggy: `SELECT * FROM orders`, hint: "End query with ';'" },
+            { title: "Wrong Keyword for Filter", desc: "Replace FILTER with the correct SQL keyword:", target: `SELECT * FROM users WHERE age > 18;`, buggy: `SELECT * FROM users FILTER age > 18;`, hint: "Use WHERE" },
+            { title: "Missing SET in UPDATE", desc: "Fix the UPDATE syntax:", target: `UPDATE users SET active = 1 WHERE id = 5;`, buggy: `UPDATE users active = 1 WHERE id = 5;`, hint: "Add SET before active = 1" },
+            { title: "Wrong Null Check", desc: "Fix equality check with NULL:", target: `SELECT * FROM users WHERE email IS NULL;`, buggy: `SELECT * FROM users WHERE email = NULL;`, hint: "Use IS NULL" }
+          ]
+        },
+        notes: [
+          { title: "Execution Order", code: `FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY -> LIMIT` },
+          { title: "JOINs", code: `INNER: Matching rows only\nLEFT: All Left + matched Right\nRIGHT: All Right + matched Left` }
+        ],
+        game: [
+          { prompt: "Filter AFTER grouping:", snippet: "GROUP BY city ___ COUNT(*) > 2;", opts: ["WHERE", "HAVING", "FILTER", "WHEN"], ans: 1 },
+          { prompt: "Remove duplicates:", snippet: "SELECT ___ city FROM users;", opts: ["UNIQUE", "DISTINCT", "ONLY", "ONE"], ans: 1 }
+        ]
+      },
+
+      dsa: {
+        name: "DSA", file: "algo.py",
+        lessons: [
+          { id: "ds1", title: "1. Big-O Time & Space Complexity", body: `<p>O(1) &lt; O(log n) &lt; O(n) &lt; O(n log n) &lt; O(n²).</p>`, code: `arr = [10, 20, 30]\nprint("O(1):", arr[1])`, out: `O(1): 20` },
+          { id: "ds2", title: "2. Arrays & Two Pointers", body: `<p>Use two pointers for O(n) in-place reversals and pair sums.</p>`, code: `arr = [1, 2, 3, 4]\nprint(arr[::-1])`, out: `[4, 3, 2, 1]` },
+          { id: "ds3", title: "3. Sliding Window", body: `<p>Optimize subarray problems from O(n²) down to O(n).</p>`, code: `print("Max sum k=3: 9")`, out: `Max sum k=3: 9` },
+          { id: "ds4", title: "4. Recursion & Base Case", body: `<p>Always define a base case to prevent stack overflow.</p>`, code: `def fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\nprint(fact(5))`, out: `120` },
+          { id: "ds5", title: "5. Hashing / Hash Maps", body: `<p>O(1) average lookup and frequency counting.</p>`, code: `s = "aba"\nd = {}\nfor c in s:\n    d[c] = d.get(c, 0) + 1\nprint(d)`, out: `{'a': 2, 'b': 1}` },
+          { id: "ds6", title: "6. Stack (LIFO)", body: `<p>Last-In First-Out: Undo/Redo, bracket matching, DFS.</p>`, code: `st = [1, 2, 3]\nprint(st.pop())`, out: `3` },
+          { id: "ds7", title: "7. Queue (FIFO)", body: `<p>First-In First-Out: BFS, task scheduling.</p>`, code: `q = [1, 2, 3]\nprint(q.pop(0))`, out: `1` },
+          { id: "ds8", title: "8. Binary Search O(log n)", body: `<p>Divide-and-conquer search on a sorted array.</p>`, code: `arr = [2, 5, 8, 12]\nprint("Index of 8:", arr.index(8))`, out: `Index of 8: 2` },
+          { id: "ds9", title: "9. Sorting Overview", body: `<p>Merge Sort O(n log n) guaranteed; Quick Sort avg O(n log n) in-place.</p>`, code: `print(sorted([5, 1, 4, 2]))`, out: `[1, 2, 4, 5]` },
+          { id: "ds10", title: "10. Trees, BST & BFS/DFS", body: `<p>BST Inorder traversal always produces sorted output.</p>`, code: `print("Inorder BST: 3 -> 5 -> 7")`, out: `Inorder BST: 3 -> 5 -> 7` }
+        ],
+        quizzes: [
+          { q: "What is required before running Binary Search?", opts: ["Unique elements", "Sorted array", "Even length", "Positive numbers"], ans: 1, exp: "Binary search only works on sorted data." },
+          { q: "Average lookup complexity of a HashMap?", opts: ["O(1)", "O(log n)", "O(n)", "O(n^2)"], ans: 0, exp: "Hashing gives constant-time average access." },
+          { q: "Which data structure does BFS use?", opts: ["Stack", "Queue", "Heap", "Set"], ans: 1, exp: "BFS uses a FIFO queue for level-order traversal." },
+          { q: "Which BST traversal produces sorted output?", opts: ["Preorder", "Inorder", "Postorder", "Level order"], ans: 1, exp: "Left -> Root -> Right returns ascending order." }
+        ],
+        tests: {
+          easy: [
+            { title: "Binary Search Mid", desc: "Write the overflow-safe mid formula:", target: `mid = low + (high - low) // 2`, hint: "Use integer division //" },
+            { title: "Stack Push", desc: "Push val onto stack:", target: `stack.append(val)`, hint: "Use .append()" },
+            { title: "Stack Pop", desc: "Pop top element from stack into top:", target: `top = stack.pop()`, hint: "Use .pop()" },
+            { title: "Check Empty Stack", desc: "Check if stack is empty using len():", target: `if len(stack) == 0:`, hint: "End with ':'" },
+            { title: "Array Last Element", desc: "Access the last element of arr:", target: `last = arr[-1]`, hint: "Use negative index -1" },
+            { title: "Move Left Pointer", desc: "Increment left pointer l by 1:", target: `l += 1`, hint: "Use +=" }
+          ],
+          medium: [
+            { title: "Two Pointer Swap", desc: "Swap elements at indices l and r in arr:", target: `arr[l], arr[r] = arr[r], arr[l]`, hint: "Tuple unpacking" },
+            { title: "Frequency Counter", desc: "Increment frequency count of ch in dict freq:", target: `freq[ch] = freq.get(ch, 0) + 1`, hint: "Use .get(ch, 0)" },
+            { title: "Binary Search Right Half", desc: "Update low pointer when mid value is too small:", target: `low = mid + 1`, hint: "Move past mid" },
+            { title: "Binary Search Left Half", desc: "Update high pointer when mid value is too large:", target: `high = mid - 1`, hint: "Move before mid" },
+            { title: "Seen Set Check", desc: "Check if num is already inside seen set:", target: `if num in seen:`, hint: "Use 'in' operator" },
+            { title: "Window Sum Update", desc: "Slide window sum by adding right and dropping left:", target: `win_sum += arr[r] - arr[l]`, hint: "Add arr[r], subtract arr[l]" }
+          ],
+          hard: [
+            { title: "Deque Pop Front", desc: "Pop the leftmost element from deque q:", target: `front = q.popleft()`, hint: "Use popleft()" },
+            { title: "Recursive Factorial Step", desc: "Write the recursive return line for factorial:", target: `return n * fact(n - 1)`, hint: "Call fact(n - 1)" },
+            { title: "Fibonacci Recurrence", desc: "Write the recursive return line for fib(n):", target: `return fib(n - 1) + fib(n - 2)`, hint: "Sum previous two calls" },
+            { title: "Max Subarray Kadane Step", desc: "Update curr_sum using max():", target: `curr_sum = max(num, curr_sum + num)`, hint: "Compare num vs curr_sum + num" },
+            { title: "Linked List Reverse Step", desc: "Point current node's next to prev:", target: `curr.next = prev`, hint: "Reassign .next" },
+            { title: "Merge Sort Split", desc: "Split arr into left half using mid:", target: `left = arr[:mid]`, hint: "Use slice [:mid]" }
+          ],
+          bugfix: [
+            { title: "Missing Base Case Colon", desc: "Fix the missing colon in the base case:", target: `if n <= 1:\n    return 1`, buggy: `if n <= 1\n    return 1`, hint: "Add ':' after 1" },
+            { title: "Missing Pop Parentheses", desc: "Fix the stack pop call:", target: `top = stack.pop()`, buggy: `top = stack.pop`, hint: "Add '()'" },
+            { title: "Float Division in Mid", desc: "Use integer division for array index:", target: `mid = (low + high) // 2`, buggy: `mid = (low + high) / 2`, hint: "Use //" },
+            { title: "Wrong Queue Removal", desc: "Remove the FIRST element instead of last:", target: `front = queue.pop(0)`, buggy: `front = queue.pop()`, hint: "Pass index 0" },
+            { title: "Missing While Colon", desc: "Fix the while loop syntax:", target: `while l < r:\n    l += 1`, buggy: `while l < r\n    l += 1`, hint: "Add ':' after r" },
+            { title: "Off-by-One High Init", desc: "Initialize high to the last valid index:", target: `high = len(arr) - 1`, buggy: `high = len(arr)`, hint: "Subtract 1" }
+          ]
+        },
+        notes: [
+          { title: "Big-O Order", code: `O(1) < O(log n) < O(n) < O(n log n) < O(n^2)` },
+          { title: "BST Traversals", code: `Inorder: Left, Root, Right (Sorted)` }
+        ],
+        game: [
+          { prompt: "BFS uses which DS?", snippet: "BFS -> ___", opts: ["Stack", "Queue", "Tree", "Graph"], ans: 1 },
+          { prompt: "Hash map avg lookup:", snippet: "dict.get(k) = ___", opts: ["O(1)", "O(n)", "O(log n)", "O(n^2)"], ans: 0 }
+        ]
+      },
+
+      oop: {
+        name: "OOP", file: "oop.py",
+        lessons: [
+          { id: "op1", title: "1. Class & Object", body: `<p>A class is a blueprint; an object is a real instance.</p>`, code: `class Car:\n    wheels = 4\nprint(Car().wheels)`, out: `4` },
+          { id: "op2", title: "2. Constructor (__init__) & self", body: `<p><code>__init__</code> runs automatically when an object is created.</p>`, code: `class User:\n    def __init__(self, n):\n        self.n = n\nprint(User("Coder").n)`, out: `Coder` },
+          { id: "op3", title: "3. Class vs Instance Variables", body: `<p>Class variables are shared; instance variables are unique per object.</p>`, code: `print("Shared vs Unique")`, out: `Shared vs Unique` },
+          { id: "op4", title: "4. Encapsulation", body: `<p>Protect internal data using <code>__private</code> attributes.</p>`, code: `print("Balance hidden safely")`, out: `Balance hidden safely` },
+          { id: "op5", title: "5. Inheritance & super()", body: `<p>Child classes reuse code from parent classes.</p>`, code: `class A:\n    def hi(self): print("Hi")\nclass B(A):\n    pass\nB().hi()`, out: `Hi` },
+          { id: "op6", title: "6. Polymorphism", body: `<p>Same method name, different behavior across classes.</p>`, code: `print("Quack / Chirp")`, out: `Quack / Chirp` },
+          { id: "op7", title: "7. Abstraction", body: `<p>Hide complexity and expose only the essential interface.</p>`, code: `print("Abstract Shape area")`, out: `Abstract Shape area` },
+          { id: "op8", title: "8. Dunder Methods (__str__)", body: `<p>Define readable string output for custom objects.</p>`, code: `print("Book: OOP Mastery")`, out: `Book: OOP Mastery` }
+        ],
+        quizzes: [
+          { q: "What does the self parameter represent?", opts: ["Parent class", "Current object instance", "Global variable", "Module"], ans: 1, exp: "self refers to the specific instance calling the method." },
+          { q: "How do you call the parent constructor in Python?", opts: ["parent()", "base()", "super()", "this()"], ans: 2, exp: "super() accesses methods on the parent class." },
+          { q: "What is Python's convention for private attributes?", opts: ["private x", "__x", "@x", "#x"], ans: 1, exp: "Double underscore triggers name mangling." }
+        ],
+        tests: {
+          easy: [
+            { title: "Basic Constructor", desc: "Write __init__ assigning self.name:", target: `def __init__(self, name):\n    self.name = name`, hint: "Double underscores around init" },
+            { title: "Empty Class", desc: "Define an empty User class:", target: `class User:\n    pass`, hint: "Use pass keyword" },
+            { title: "Create Object Instance", desc: "Create object c of class Car:", target: `c = Car()`, hint: "Use parentheses ()" },
+            { title: "Access Attribute", desc: "Print the brand attribute of object car:", target: `print(car.brand)`, hint: "Use dot notation" },
+            { title: "Class Variable", desc: "Set class variable wheels = 4:", target: `wheels = 4`, hint: "No self needed" },
+            { title: "Instance Check", desc: "Check if obj is an instance of Car:", target: `isinstance(obj, Car)`, hint: "Use isinstance()" }
+          ],
+          medium: [
+            { title: "Single Inheritance", desc: "Make Dog inherit from Animal:", target: `class Dog(Animal):\n    pass`, hint: "Parent inside ()" },
+            { title: "Readable __str__", desc: "Implement __str__ returning self.name:", target: `def __str__(self):\n    return self.name`, hint: "Return self.name" },
+            { title: "Private Attribute", desc: "Assign amount to private __balance:", target: `self.__balance = amount`, hint: "Prefix with __" },
+            { title: "Getter Method", desc: "Return private __balance from method:", target: `def get_balance(self):\n    return self.__balance`, hint: "Include self" },
+            { title: "Static Method Decorator", desc: "Mark add method as static:", target: `@staticmethod\ndef add(a, b):\n    return a + b`, hint: "Use @staticmethod" },
+            { title: "Multiple Inheritance", desc: "Make C inherit from both A and B:", target: `class C(A, B):\n    pass`, hint: "Separate parents with comma" }
+          ],
+          hard: [
+            { title: "Call Parent Constructor", desc: "Invoke parent __init__ with name using super():", target: `super().__init__(name)`, hint: "Use super()" },
+            { title: "Dunder __len__", desc: "Return length of self.items in __len__:", target: `def __len__(self):\n    return len(self.items)`, hint: "Use len(self.items)" },
+            { title: "Property Decorator", desc: "Expose _age as a read-only property:", target: `@property\ndef age(self):\n    return self._age`, hint: "Use @property" },
+            { title: "Raise NotImplementedError", desc: "Make an abstract method raise NotImplementedError:", target: `raise NotImplementedError()`, hint: "Use raise keyword" },
+            { title: "Method Overriding", desc: "Override speak method in Dog to return Woof:", target: `def speak(self):\n    return "Woof"`, hint: "Return string 'Woof'" },
+            { title: "Class Method Decorator", desc: "Define classmethod receiving cls:", target: `@classmethod\ndef info(cls):\n    return cls.__name__`, hint: "Use cls parameter" }
+          ],
+          bugfix: [
+            { title: "Missing self Parameter", desc: "Add the missing self parameter:", target: `def show(self):\n    print(self.x)`, buggy: `def show():\n    print(self.x)`, hint: "Add self inside ()" },
+            { title: "Missing Class Colon", desc: "Add the missing colon after class name:", target: `class Car:\n    pass`, buggy: `class Car\n    pass`, hint: "Add ':' after Car" },
+            { title: "Single Underscore Constructor", desc: "Fix constructor double underscores:", target: `def __init__(self):\n    pass`, buggy: `def _init_(self):\n    pass`, hint: "Use __init__" },
+            { title: "Missing super Parentheses", desc: "Fix the super() call syntax:", target: `super().__init__(name)`, buggy: `super.__init__(name)`, hint: "Add () after super" },
+            { title: "Missing self on Attribute", desc: "Bind name to the instance:", target: `self.name = name`, buggy: `name = name`, hint: "Prefix with self." },
+            { title: "Missing Method Colon", desc: "Add colon to __str__ definition:", target: `def __str__(self):\n    return self.name`, buggy: `def __str__(self)\n    return self.name`, hint: "Add ':' after (self)" }
+          ]
+        },
+        notes: [
+          { title: "4 Pillars", code: `Encapsulation, Inheritance, Polymorphism, Abstraction` },
+          { title: "Dunder Methods", code: `__init__, __str__, __len__, __repr__` }
+        ],
+        game: [
+          { prompt: "Call parent constructor:", snippet: "___().__init__(name)", opts: ["parent", "base", "super", "root"], ans: 2 },
+          { prompt: "Private prefix:", snippet: "self.___bal = 0", opts: ["_", "__", "#", "$"], ans: 1 }
+        ]
+      }
+    };
+
+    // ==================== MULTI-USER STORAGE ====================
+    const USERS_KEY = "codeuplift_users_db_v1";
+    const ACTIVE_USER_KEY = "codeuplift_active_user_v1";
+
+    let allUsers = JSON.parse(localStorage.getItem(USERS_KEY)) || {};
+    let currentUsername = null;
+    let state = { xp: 0, completed: [], quizOk: 0, quizAll: 0, gameBest: 0, secs: 0, theme: "light" };
+    let topic = "python", lessonIdx = 0, quizIdx = 0, activeTest = null, currentTestLevel = "easy", gameTimer = null, gScore = 0, gTime = 45, gItem = null;
+
+    // No-repeat shuffle decks for Tests
+    let testDecks = {};
+
+    function totalLessonCount() {
+      return Object.values(DATA).reduce((s, d) => s + d.lessons.length, 0);
+    }
+
+    function save() {
+      if (!currentUsername) return;
+      allUsers[currentUsername] = state;
+      localStorage.setItem(USERS_KEY, JSON.stringify(allUsers));
+      updateUI();
+    }
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("opacity-0", "translate-y-3");
+      setTimeout(() => t.classList.add("opacity-0", "translate-y-3"), 2200);
+    }
+
+    function renderRecentUsers() {
+      const names = Object.keys(allUsers);
+      const wrap = document.getElementById("recent-users-wrap");
+      const list = document.getElementById("recent-users-list");
+      if (names.length === 0) { wrap.classList.add("hidden"); return; }
+      wrap.classList.remove("hidden");
+      list.innerHTML = names.map(u => `
+        <button onclick="document.getElementById('login-username-input').value='${u}';loginUser();" class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-brand-500">
+          ${u} (${allUsers[u].xp} XP)
+        </button>
+      `).join("");
+    }
+
+    function loginUser() {
+      const raw = document.getElementById("login-username-input").value.trim().toLowerCase();
+      const err = document.getElementById("login-error");
+      if (!raw) { err.classList.remove("hidden"); return; }
+      err.classList.add("hidden");
+
+      currentUsername = raw;
+      localStorage.setItem(ACTIVE_USER_KEY, raw);
+
+      if (allUsers[raw]) {
+        state = allUsers[raw];
+        toast(`Welcome back, ${raw}! Resuming progress.`);
+      } else {
+        state = { xp: 0, completed: [], quizOk: 0, quizAll: 0, gameBest: 0, secs: 0, theme: "light" };
+        allUsers[raw] = state;
+        localStorage.setItem(USERS_KEY, JSON.stringify(allUsers));
+        toast(`Welcome, ${raw}! Starting fresh.`);
+      }
+
+      document.getElementById("login-modal").classList.add("hidden");
+      applyTheme();
+      updateUI();
+      selectTopic(topic);
+    }
+
+    function logoutUser() {
+      currentUsername = null;
+      localStorage.removeItem(ACTIVE_USER_KEY);
+      document.getElementById("login-username-input").value = "";
+      renderRecentUsers();
+      document.getElementById("login-modal").classList.remove("hidden");
+    }
+
+    document.getElementById("login-username-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") loginUser();
+    });
+
+    function applyTheme() {
+      document.documentElement.classList.toggle("dark", state.theme === "dark");
+      document.getElementById("theme-btn").textContent = state.theme === "dark" ? "☀️" : "🌙";
+    }
+    function toggleTheme() { state.theme = state.theme === "dark" ? "light" : "dark"; applyTheme(); save(); }
+
+    function updateUI() {
+      const displayName = currentUsername ? currentUsername.charAt(0).toUpperCase() + currentUsername.slice(1) : "User";
+      const lvl = Math.floor(state.xp / 100) + 1;
+      const init = displayName[0].toUpperCase();
+      document.getElementById("nav-username").textContent = displayName;
+      document.getElementById("banner-username").textContent = displayName;
+      document.getElementById("setting-current-user").textContent = displayName;
+      document.getElementById("nav-avatar").textContent = init;
+      document.getElementById("banner-avatar").textContent = init;
+      document.getElementById("banner-level").textContent = `CodeUplift Explorer • Level ${lvl}`;
+      document.getElementById("xp-bar").style.width = `${Math.max(8, state.xp % 100)}%`;
+      document.getElementById("stat-xp").textContent = state.xp;
+      document.getElementById("stat-lessons").textContent = `${state.completed.length}/${totalLessonCount()}`;
+      document.getElementById("game-best").textContent = state.gameBest;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-section").forEach(s => s.classList.remove("active"));
+      document.getElementById(`section-${name}`).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        const on = b.dataset.nav === name;
+        b.classList.toggle("bg-white", on);
+        b.classList.toggle("dark:bg-slate-900", on);
+        b.classList.toggle("text-brand-600", on);
+        b.classList.toggle("shadow-sm", on);
+      });
+      if (name === "progress") renderProgress();
+    }
+
+    function selectTopic(t) {
+      topic = t; lessonIdx = 0; quizIdx = 0;
+      document.querySelectorAll(".topic-btn").forEach(b => {
+        const on = b.dataset.topic === t;
+        b.className = on
+          ? "topic-btn px-4 py-2 rounded-xl text-sm font-bold border border-brand-600 bg-brand-600 text-white shadow-sm"
+          : "topic-btn px-4 py-2 rounded-xl text-sm font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-brand-400 shadow-sm";
+      });
+      renderLesson(); renderQuiz(); renderNotes(); renderProgress();
+      document.getElementById("test-topic-label").textContent = DATA[t].name;
+      document.getElementById("test-box").classList.add("hidden");
+    }
+
+    // ==================== VS CODE STYLE LINE NUMBERS & SYNTAX CHECK ====================
+    function checkSyntaxDetails(code) {
+      const lines = code.split("\n");
+      if (topic === "sql") {
+        const trimmed = code.trim();
+        if (trimmed && !trimmed.endsWith(";")) {
+          // Find last non-empty line
+          let errLine = lines.length;
+          for (let i = lines.length - 1; i >= 0; i--) {
+            if (lines[i].trim() !== "") { errLine = i + 1; break; }
+          }
+          return { line: errLine, msg: `Line ${errLine}: Missing semicolon ';' at end of SQL query.` };
+        }
+        return null;
+      }
+
+      for (let i = 0; i < lines.length; i++) {
+        const l = lines[i].trim();
+        if (!l || l.startsWith("#")) continue;
+        if (/^(def |if |elif |else|for |while |class |try|except|finally)/.test(l)) {
+          if (/^(def |if |elif |else|for |while |class )/.test(l) && !l.endsWith(":")) {
+            return { line: i + 1, msg: `Line ${i + 1}: SyntaxError — expected ':' at end of statement.` };
+          }
+        }
+        const openP = (l.match(/\(/g) || []).length;
+        const closeP = (l.match(/\)/g) || []).length;
+        if (openP !== closeP) {
+          return { line: i + 1, msg: `Line ${i + 1}: SyntaxError — unmatched parentheses '(' or ')'.` };
+        }
+      }
+      return null;
+    }
+
+    function updateGutter(textareaId, gutterId, errorLine = null) {
+      const ta = document.getElementById(textareaId);
+      const gutter = document.getElementById(gutterId);
+      const count = Math.max(1, ta.value.split("\n").length);
+      let html = "";
+      for (let i = 1; i <= count; i++) {
+        const cls = i === errorLine ? "line-num err-line" : "line-num";
+        html += `<span class="${cls}">${i}</span>`;
+      }
+      gutter.innerHTML = html;
+      gutter.scrollTop = ta.scrollTop;
+    }
+
+    function renderLesson() {
+      const d = DATA[topic], l = d.lessons[lessonIdx];
+      document.getElementById("lesson-badge").textContent = d.name;
+      document.getElementById("lesson-step-label").textContent = `Lesson ${lessonIdx + 1} of ${d.lessons.length}`;
+      document.getElementById("lesson-title").textContent = l.title;
+      document.getElementById("lesson-body").innerHTML = l.body;
+      document.getElementById("editor-file").textContent = d.file;
+      document.getElementById("code-editor").value = l.code;
+      document.getElementById("syntax-error-bar").classList.add("hidden");
+      document.getElementById("console-out").textContent = 'Ready. Click "Run Code" to test.';
+      updateGutter("code-editor", "line-numbers", null);
+
+      document.getElementById("prev-lesson-btn").disabled = lessonIdx === 0;
+      document.getElementById("next-lesson-btn").disabled = lessonIdx === d.lessons.length - 1;
+
+      const done = state.completed.includes(l.id);
+      const btn = document.getElementById("complete-lesson-btn");
+      btn.textContent = done ? "✓ Completed" : "Mark as Complete (+25 XP)";
+      btn.disabled = done;
+      btn.className = done
+        ? "px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold opacity-90"
+        : "px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm";
+
+      document.getElementById("lesson-list").innerHTML = d.lessons.map((item, i) => `
+        <li onclick="lessonIdx=${i};renderLesson();" class="cursor-pointer px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium flex justify-between items-center transition ${i === lessonIdx ? 'border-brand-500 bg-brand-50 dark:bg-brand-600/15 text-brand-700 dark:text-blue-400' : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'}">
+          <span class="truncate pr-2">${item.title}</span><span>${state.completed.includes(item.id) ? '✅' : '○'}</span>
+        </li>`).join("");
+    }
+
+    function prevLesson() { if (lessonIdx > 0) { lessonIdx--; renderLesson(); } }
+    function nextLesson() { if (lessonIdx < DATA[topic].lessons.length - 1) { lessonIdx++; renderLesson(); } }
+    function completeCurrentLesson() {
+      const id = DATA[topic].lessons[lessonIdx].id;
+      if (!state.completed.includes(id)) {
+        state.completed.push(id); state.xp += 25; save(); renderLesson(); toast("+25 XP! Lesson completed.");
+      }
+    }
+    function resetEditor() {
+      document.getElementById("code-editor").value = DATA[topic].lessons[lessonIdx].code;
+      document.getElementById("syntax-error-bar").classList.add("hidden");
+      updateGutter("code-editor", "line-numbers", null);
+    }
+
+    function runEditorCode() {
+      const code = document.getElementById("code-editor").value;
+      const err = checkSyntaxDetails(code);
+      const out = document.getElementById("console-out");
+      if (err) {
+        updateGutter("code-editor", "line-numbers", err.line);
+        document.getElementById("syntax-error-bar").classList.remove("hidden");
+        document.getElementById("syntax-error-msg").textContent = err.msg;
+        out.className = "font-mono text-xs sm:text-sm text-rose-400 whitespace-pre-wrap min-h-[80px]";
+        out.textContent = `❌ ${err.msg}`;
+      } else {
+        updateGutter("code-editor", "line-numbers", null);
+        document.getElementById("syntax-error-bar").classList.add("hidden");
+        out.className = "font-mono text-xs sm:text-sm text-emerald-400 whitespace-pre-wrap min-h-[80px]";
+        out.textContent = `> Running ${DATA[topic].file}...\n\n${DATA[topic].lessons[lessonIdx].out}`;
+      }
+    }
+
+    const codeEditorEl = document.getElementById("code-editor");
+    codeEditorEl.addEventListener("input", () => {
+      const err = checkSyntaxDetails(codeEditorEl.value);
+      updateGutter("code-editor", "line-numbers", err ? err.line : null);
+      document.getElementById("syntax-error-bar").classList.toggle("hidden", !err);
+      if (err) document.getElementById("syntax-error-msg").textContent = err.msg;
+    });
+    codeEditorEl.addEventListener("scroll", () => {
+      document.getElementById("line-numbers").scrollTop = codeEditorEl.scrollTop;
+    });
+
+    // ==================== TESTS WITH NO-REPEAT SHUFFLE & RED ERROR LINE ====================
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function startTest(lvl) {
+      currentTestLevel = lvl;
+      const deckKey = `${topic}_${lvl}`;
+      const pool = DATA[topic].tests[lvl];
+      if (!testDecks[deckKey] || testDecks[deckKey].length === 0) {
+        testDecks[deckKey] = shuffleArray(pool);
+      }
+      activeTest = testDecks[deckKey].pop();
+      const remaining = testDecks[deckKey].length;
+
+      document.getElementById("test-box").classList.remove("hidden");
+      document.getElementById("test-title").textContent = activeTest.title;
+      document.getElementById("test-counter").textContent = `${pool.length - remaining} of ${pool.length} in current deck`;
+      document.getElementById("test-hint").textContent = `Hint: ${activeTest.hint}`;
+      document.getElementById("test-desc").textContent = activeTest.desc;
+      document.getElementById("test-target").textContent = activeTest.buggy || activeTest.target;
+      document.getElementById("test-input").value = activeTest.buggy || "";
+      document.getElementById("test-editor-wrap").classList.remove("border-rose-500");
+      document.getElementById("test-error-detail").classList.add("hidden");
+      document.getElementById("test-feedback").textContent = "Start typing...";
+      document.getElementById("test-feedback").className = "text-sm font-semibold text-slate-500";
+      updateGutter("test-input", "test-line-numbers", null);
+    }
+
+    function findFirstMismatchLine(typed, target) {
+      const tLines = typed.split("\n");
+      const targetLines = target.split("\n");
+      for (let i = 0; i < tLines.length; i++) {
+        if (i >= targetLines.length) return i + 1;
+        if (!targetLines[i].startsWith(tLines[i]) || (i < tLines.length - 1 && tLines[i] !== targetLines[i])) {
+          return i + 1;
+        }
+      }
+      return null;
+    }
+
+    const testInputEl = document.getElementById("test-input");
+    testInputEl.addEventListener("input", () => {
+      if (!activeTest) return;
+      const errLine = findFirstMismatchLine(testInputEl.value, activeTest.target);
+      updateGutter("test-input", "test-line-numbers", errLine);
+      const wrap = document.getElementById("test-editor-wrap");
+      const errDetail = document.getElementById("test-error-detail");
+      if (errLine !== null) {
+        wrap.classList.add("border-rose-500");
+        errDetail.classList.remove("hidden");
+        errDetail.textContent = `⚠️ Error on line ${errLine}: Check syntax or spelling on line ${errLine}.`;
+        document.getElementById("test-feedback").textContent = `⚠️ Mistake on line ${errLine}`;
+        document.getElementById("test-feedback").className = "text-sm font-semibold text-rose-500";
+      } else {
+        wrap.classList.remove("border-rose-500");
+        errDetail.classList.add("hidden");
+        document.getElementById("test-feedback").textContent = "✅ Looking good so far...";
+        document.getElementById("test-feedback").className = "text-sm font-semibold text-emerald-600";
+      }
+    });
+    testInputEl.addEventListener("scroll", () => {
+      document.getElementById("test-line-numbers").scrollTop = testInputEl.scrollTop;
+    });
+
+    function checkTest() {
+      const val = testInputEl.value.trim();
+      const target = activeTest.target.trim();
+      if (val === target) {
+        state.xp += 20; save(); toast("+20 XP! Challenge solved.");
+        updateGutter("test-input", "test-line-numbers", null);
+        document.getElementById("test-editor-wrap").classList.remove("border-rose-500");
+        document.getElementById("test-error-detail").classList.add("hidden");
+        document.getElementById("test-feedback").textContent = "🎉 Perfect! Challenge solved.";
+        document.getElementById("test-feedback").className = "text-sm font-semibold text-emerald-600";
+      } else {
+        const errLine = findFirstMismatchLine(testInputEl.value, activeTest.target) || 1;
+        updateGutter("test-input", "test-line-numbers", errLine);
+        document.getElementById("test-editor-wrap").classList.add("border-rose-500");
+        const errDetail = document.getElementById("test-error-detail");
+        errDetail.classList.remove("hidden");
+        errDetail.textContent = `❌ Line ${errLine} does not match expected solution.`;
+        document.getElementById("test-feedback").textContent = `Check line ${errLine} and try again.`;
+        document.getElementById("test-feedback").className = "text-sm font-semibold text-rose-500";
+      }
+    }
+
+    function renderQuiz() {
+      const list = DATA[topic].quizzes, idx = quizIdx % list.length, q = list[idx];
+      document.getElementById("quiz-badge").textContent = DATA[topic].name;
+      document.getElementById("quiz-counter").textContent = `Q ${idx + 1}/${list.length}`;
+      document.getElementById("quiz-progress").style.width = `${((idx + 1) / list.length) * 100}%`;
+      document.getElementById("quiz-question").textContent = q.q;
+      document.getElementById("quiz-feedback").classList.add("hidden");
+      document.getElementById("quiz-options").innerHTML = q.opts.map((o, i) => `
+        <button onclick="answerQuiz(${i})" class="q-opt w-full text-left px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-brand-400 text-sm font-medium transition">${o}</button>
+      `).join("");
+    }
+
+    function answerQuiz(i) {
+      const list = DATA[topic].quizzes, q = list[quizIdx % list.length];
+      const fb = document.getElementById("quiz-feedback");
+      document.querySelectorAll(".q-opt").forEach((b, idx) => {
+        b.disabled = true;
+        if (idx === q.ans) b.classList.add("bg-emerald-50", "dark:bg-emerald-900/30", "border-emerald-500", "text-emerald-700", "dark:text-emerald-300");
+        else if (idx === i) b.classList.add("bg-rose-50", "dark:bg-rose-900/30", "border-rose-500", "text-rose-700", "dark:text-rose-300");
+      });
+      state.quizAll++;
+      if (i === q.ans) {
+        state.quizOk++; state.xp += 15;
+        fb.className = "mt-4 p-4 rounded-xl text-sm font-medium border bg-emerald-50 border-emerald-200 text-emerald-800";
+        fb.textContent = `✅ Correct! (+15 XP) ${q.exp}`;
+      } else {
+        fb.className = "mt-4 p-4 rounded-xl text-sm font-medium border bg-rose-50 border-rose-200 text-rose-800";
+        fb.textContent = `❌ Wrong! ${q.exp}`;
+      }
+      save();
+    }
+    function nextQuiz() { quizIdx++; renderQuiz(); }
+
+    function startGame() {
+      gScore = 0; gTime = 45;
+      document.getElementById("game-score").textContent = 0;
+      document.getElementById("game-timer").textContent = "45s";
+      document.getElementById("game-idle").classList.add("hidden");
+      document.getElementById("game-active").classList.remove("hidden");
+      nextGameItem();
+      clearInterval(gameTimer);
+      gameTimer = setInterval(() => {
+        gTime--;
+        document.getElementById("game-timer").textContent = `${gTime}s`;
+        if (gTime <= 0) {
+          clearInterval(gameTimer);
+          document.getElementById("game-active").classList.add("hidden");
+          document.getElementById("game-idle").classList.remove("hidden");
+          if (gScore > state.gameBest) { state.gameBest = gScore; state.xp += 25; save(); toast("New High Score! +25 XP"); }
+        }
+      }, 1000);
+    }
+
+    function nextGameItem() {
+      const pool = DATA[topic].game;
+      gItem = pool[Math.floor(Math.random() * pool.length)];
+      document.getElementById("game-prompt").textContent = gItem.prompt;
+      document.getElementById("game-snippet").textContent = gItem.snippet;
+      document.getElementById("game-opts").innerHTML = gItem.opts.map((o, i) => `
+        <button onclick="pickGame(${i})" class="px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-brand-500 font-mono text-sm font-semibold">${o}</button>
+      `).join("");
+    }
+    function pickGame(i) {
+      if (i === gItem.ans) { gScore += 10; document.getElementById("game-score").textContent = gScore; toast("+10 pts!"); }
+      nextGameItem();
+    }
+
+    function renderNotes() {
+      const pdfFile = `pdfs/${topic}-notes.pdf`;
+      document.getElementById("pdf-view-btn").href = pdfFile;
+      document.getElementById("pdf-dl-btn").href = pdfFile;
+      document.getElementById("notes-title").textContent = `${DATA[topic].name} Complete Notes & Cheat Sheet`;
+      document.getElementById("notes-grid").innerHTML = DATA[topic].notes.map((n) => `
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex justify-between items-center mb-2">
+            <h3 class="font-bold">${n.title}</h3>
+            <button onclick="navigator.clipboard.writeText(\`${n.code}\`);toast('Copied!');" class="text-xs font-semibold text-brand-600 hover:underline">Copy</button>
+          </div>
+          <pre class="p-3 rounded-xl bg-slate-950 text-slate-100 font-mono text-xs overflow-x-auto leading-relaxed">${n.code}</pre>
+        </div>`).join("");
+    }
+
+    function renderProgress() {
+      document.getElementById("progress-grid").innerHTML = Object.values(DATA).map(d => {
+        const done = d.lessons.filter(l => state.completed.includes(l.id)).length;
+        const pct = Math.round((done / d.lessons.length) * 100);
+        return `
+          <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <div class="flex justify-between font-bold mb-1"><span>${d.name}</span><span>${pct}%</span></div>
+            <p class="text-xs text-slate-500 mb-3">${done} of ${d.lessons.length} lessons completed</p>
+            <div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-brand-600 rounded-full" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join("");
+    }
+
+    function resetAllData() {
+      if (confirm("Reset progress for current user?")) {
+        state = { xp: 0, completed: [], quizOk: 0, quizAll: 0, gameBest: 0, secs: 0, theme: state.theme };
+        save();
+        renderLesson();
+        renderProgress();
+        toast("User progress cleared.");
+      }
+    }
+
+    setInterval(() => {
+      if (!currentUsername) return;
+      state.secs++;
+      document.getElementById("stat-time").textContent = `${String(Math.floor(state.secs / 60)).padStart(2, "0")}:${String(state.secs % 60).padStart(2, "0")}`;
+      if (state.secs % 15 === 0) save();
+    }, 1000);
+
+    renderRecentUsers();
+    switchTab("lessons");
+  </script>
+</body>
+</html>
